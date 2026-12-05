@@ -17,7 +17,7 @@ Measurements excluded,0,"Missing views, invalid time, or measurement before publ
 Duplicate measurements dropped,0,"Same post, run, and observation time"
 Posts without a valid measurement,0,Post retained with empty counters
 Posts with a 42–54 h observation,163,"Closest observation to 48 hours, with earlier timestamp breaking ties"
-High view counts retained,69,Above Q3 + 1.5 IQR among selected observations
+High view counts retained,1,Selected views more than three standard deviations above the channel mean
 Missing selected forwards,0,Missing remains blank
 Missing selected replies,233,Missing remains blank
 Missing selected reactions_total,191,Missing remains blank

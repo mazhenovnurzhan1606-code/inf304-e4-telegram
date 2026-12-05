@@ -37,4 +37,6 @@
 
 The date join uses a 2026 calendar with 12 national and state holiday dates. The Constitution Day amendment took effect on 1 July 2026. The calendar uses the statutory dates in force on each date. [Ministry of Labor calendar](https://www.gov.kz/org/enbek/documents/details/1034069?lang=ru) · [Effective-date amendment](https://adilet.zan.kz/rus/docs/Z2600000306) · [Kazakhstan time zone](https://www.gov.kz/org/mti/press/news/details/688998?lang=ru)
 
-All 743 messages matched a date in the calendar. None fell on a public holiday. The available measurements came from two completed runs on 5 December, with repeat observations roughly 21.5 minutes apart. The export has 19 channels with posts and 163 posts in the 42–54-hour window. The `channel_topic` and `channel_language` labels describe the source channel. View counts above the interquartile-range fence were kept and counted in the audit.
+All 743 messages matched a date in the calendar. None fell on a public holiday. The available measurements came from two completed runs on 5 December, with repeat observations roughly 21.5 minutes apart. The export has 19 channels with posts and 163 posts in the 42–54-hour window. The `channel_topic` and `channel_language` labels describe the source channel.
+
+The audit counts selected view totals more than three standard deviations above their channel's mean. This uses the z-score method from Lecture 10 and the cutoff of 3 from Lecture 6. These posts remain in the clean table.
