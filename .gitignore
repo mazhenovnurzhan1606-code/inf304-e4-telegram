@@ -10,6 +10,7 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 
-# логи (самые важные потом копируйте в docs/ вручную)
-logs/*.logdata/raw/*.db
+# логи и локальная база (в репозиторий отдаём CSV-экспорт)
+logs/*.log
+data/raw/*.db
 data/raw/*.db-journal
