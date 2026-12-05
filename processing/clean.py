@@ -15,13 +15,14 @@ AGE_TOLERANCE = 6
 
 
 def read_csv(path, **options):
-    # A caption like "NA" is text. Empty CSV fields represent missing values.
     return pd.read_csv(path, keep_default_na=False, na_values=[""], **options)
 
 
 def nonnegative_counts(values):
     numeric = pd.to_numeric(values, errors="coerce")
-    return numeric.where(numeric.ge(0) & numeric.mod(1).eq(0)).astype("Int64")
+    invalid = (numeric < 0) | (numeric % 1 != 0)
+    numeric.loc[invalid] = pd.NA
+    return numeric.astype("Int64")
 
 
 def clean_posts(project=PROJECT):
@@ -65,7 +66,8 @@ def clean_posts(project=PROJECT):
     posts["media_type"] = posts["media_type"].fillna("unknown")
     empty_text_posts = posts["media_type"].eq("text") & posts["text_length"].eq(0)
     record("Text-only posts with no text", empty_text_posts.sum(), "Text length marked missing")
-    posts["text_length"] = posts["text_length"].mask(empty_text_posts).astype("Int64")
+    posts.loc[empty_text_posts, "text_length"] = pd.NA
+    posts["text_length"] = posts["text_length"].astype("Int64")
     posts["post_url"] = "https://t.me/" + posts["channel"] + "/" + posts["message_id"]
     posts = posts[
         POST_KEY + ["post_url", "post_date_utc", "text_length", "media_type", "grouped_id", "is_forward", "is_deleted"]
@@ -84,9 +86,7 @@ def clean_posts(project=PROJECT):
         invalid = values.notna() & measurements[field].isna()
         record(f"Invalid {field} values", invalid.sum(), "Invalid counters converted to missing")
 
-    measurements = measurements.merge(
-        posts[POST_KEY + ["post_date_utc"]], on=POST_KEY, how="left", validate="many_to_one"
-    )
+    measurements = measurements.merge(posts[POST_KEY + ["post_date_utc"]], on=POST_KEY, how="left")
     record("Measurements without a valid post", measurements["post_date_utc"].isna().sum(), "Excluded from selection")
     measurements["age_hours"] = (
         measurements["measured_at"] - measurements["post_date_utc"]
@@ -108,25 +108,32 @@ def clean_posts(project=PROJECT):
         .rename(columns={"id": "measurement_id"})
         .drop(columns=["post_date_utc", "hours_from_target"])
     )
-    posts = posts.merge(selected, on=POST_KEY, how="left", validate="one_to_one")
+    posts = posts.merge(selected, on=POST_KEY, how="left")
     posts["run_id"] = posts["run_id"].astype("Int64")
     posts["measurement_id"] = posts["measurement_id"].astype("Int64")
     record("Posts without a valid measurement", posts["views"].isna().sum(), "Post retained with empty counters")
     in_window = posts["age_hours"].between(TARGET_AGE - AGE_TOLERANCE, TARGET_AGE + AGE_TOLERANCE)
-    posts["views_48h"] = posts["views"].where(in_window)
+    posts["views_48h"] = posts["views"].copy()
+    posts.loc[~in_window, "views_48h"] = pd.NA
     record("Posts with a 42–54 h observation", in_window.sum(), "Closest observation to 48 hours, with earlier timestamp breaking ties")
-    view_quartiles = posts["views"].quantile([0.25, 0.75])
-    upper_fence = view_quartiles[0.75] + 1.5 * (view_quartiles[0.75] - view_quartiles[0.25])
-    record("High view counts retained", posts["views"].gt(upper_fence).sum(), "Above Q3 + 1.5 IQR among selected observations")
+    channel_views = posts.groupby("channel")["views"]
+    view_z_scores = (posts["views"] - channel_views.transform("mean")) / channel_views.transform("std")
+    record(
+        "High view counts retained",
+        (view_z_scores > 3).sum(),
+        "Selected views more than three standard deviations above the channel mean",
+    )
     for field in ("forwards", "replies", "reactions_total"):
         record(f"Missing selected {field}", posts[field].isna().sum(), "Missing remains blank")
 
     channels = read_csv(
         raw / "channels.csv", usecols=["channel", "topic", "language"], dtype={"channel": "string"}
     ).drop_duplicates().rename(columns={"topic": "channel_topic", "language": "channel_language"})
-    posts = posts.merge(channels, on="channel", how="left", validate="many_to_one", indicator="channel_match")
-    record("Posts without channel metadata", posts["channel_match"].eq("left_only").sum(), "Posts retained")
-    posts = posts.drop(columns="channel_match")
+    if channels.duplicated(subset=["channel"]).any():
+        raise ValueError("channels.csv contains conflicting labels for a channel")
+    no_channel_metadata = ~posts["channel"].isin(channels["channel"])
+    record("Posts without channel metadata", no_channel_metadata.sum(), "Posts retained")
+    posts = posts.merge(channels, on="channel", how="left")
 
     stats = read_csv(
         raw / "channel_stats.csv",
@@ -141,7 +148,7 @@ def clean_posts(project=PROJECT):
         .rename(columns={"measured_at": "subscribers_measured_at"})
     )
     stats["subscribers"] = nonnegative_counts(stats["subscribers"])
-    posts = posts.merge(stats, on=["channel", "run_id"], how="left", validate="many_to_one")
+    posts = posts.merge(stats, on=["channel", "run_id"], how="left")
     record("Posts without same-run subscriber count", posts["subscribers"].isna().sum(), "Missing remains blank")
 
     local_time = posts["post_date_utc"].dt.tz_convert(KAZAKHSTAN_TIME)
@@ -151,17 +158,18 @@ def clean_posts(project=PROJECT):
     posts["is_weekend"] = local_time.dt.dayofweek.ge(5)
 
     holidays = read_csv(project / "data" / "reference" / "kz_holidays_2026.csv")
+    if holidays.duplicated(subset=["publication_date"]).any():
+        raise ValueError("The holiday list must contain one row per date")
     calendar = pd.DataFrame({
         "publication_date": pd.date_range("2026-01-01", "2026-12-31").strftime("%Y-%m-%d"),
-    }).merge(holidays, on="publication_date", how="left", validate="one_to_one")
+    }).merge(holidays, on="publication_date", how="left")
     calendar["is_public_holiday"] = calendar["holiday_name"].notna().astype("boolean")
-    posts = posts.merge(
-        calendar, on="publication_date", how="left", validate="many_to_one", indicator="calendar_match"
-    )
-    record("Posts matched to the 2026 calendar", posts["calendar_match"].eq("both").sum(), "Joined on Kazakhstan publication date")
+    posts = posts.merge(calendar, on="publication_date", how="left")
+    covered_date = posts["is_public_holiday"].notna()
+    record("Posts matched to the 2026 calendar", covered_date.sum(), "Joined on Kazakhstan publication date")
     record("Posts published on a public holiday", posts["is_public_holiday"].sum(), "National and state holidays")
-    record("Posts outside verified calendar coverage", posts["calendar_match"].eq("left_only").sum(), "Holiday status remains blank")
-    posts = posts.drop(columns="calendar_match").sort_values(["post_date_utc", *POST_KEY]).reset_index(drop=True)
+    record("Posts outside verified calendar coverage", (~covered_date).sum(), "Holiday status remains blank")
+    posts = posts.sort_values(["post_date_utc", *POST_KEY]).reset_index(drop=True)
 
     record("Clean posts", len(posts), "One row per channel and message_id")
     record("Channels represented", posts["channel"].nunique(), "Channels with at least one clean post")
