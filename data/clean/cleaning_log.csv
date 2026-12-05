@@ -1,0 +1,30 @@
+﻿step,rows_affected,detail
+Input posts,743,Rows in posts.csv
+Invalid posts dropped,0,Missing key or invalid publication timestamp
+Duplicate posts dropped,0,Key is channel and message_id
+Text whitespace normalized,637,Replaced whitespace runs and removed zero-width spaces and BOM
+Posts without text,90,Messages with an empty normalized body
+Album messages retained,121,"One row per Telegram message, with album identifier preserved"
+Missing media labels,0,Recorded as unknown
+Text-only posts with no text,3,Text length marked missing
+Input measurements,1477,Rows in measurements.csv
+Invalid views values,0,Invalid counters converted to missing
+Invalid forwards values,0,Invalid counters converted to missing
+Invalid replies values,0,Invalid counters converted to missing
+Invalid reactions_total values,0,Invalid counters converted to missing
+Measurements without a valid post,0,Excluded from selection
+Measurements excluded,0,"Missing views, invalid time, or measurement before publication"
+Duplicate measurements dropped,0,"Same post, run, and observation time"
+Posts without a valid measurement,0,Post retained with empty counters
+Posts with a 42–54 h observation,163,"Closest observation to 48 hours, with earlier timestamp breaking ties"
+High view counts retained,69,Above Q3 + 1.5 IQR among selected observations
+Missing selected forwards,0,Missing remains blank
+Missing selected replies,233,Missing remains blank
+Missing selected reactions_total,191,Missing remains blank
+Posts without channel metadata,0,Posts retained
+Posts without same-run subscriber count,0,Missing remains blank
+Posts matched to the 2026 calendar,743,Joined on Kazakhstan publication date
+Posts published on a public holiday,0,National and state holidays
+Posts outside verified calendar coverage,0,Holiday status remains blank
+Clean posts,743,One row per channel and message_id
+Channels represented,19,Channels with at least one clean post
