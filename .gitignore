@@ -11,4 +11,5 @@ __pycache__/
 .DS_Store
 
 # логи (самые важные потом копируйте в docs/ вручную)
-logs/*.log
+logs/*.logdata/raw/*.db
+data/raw/*.db-journal

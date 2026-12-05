@@ -1,0 +1,21 @@
+channel,topic,language,is_backup,notes,title,reactions_mode,added_at
+tengrinews,news,ru,0,Kazakhstan national news; same publisher as tengri_kz; check translations per story,Tengrinews.kz - Новости Казахстана,ChatReactionsSome,2026-12-05T15:45:18+00:00
+orda_kz,news,ru,0,Kazakhstan news and reporting,ORDA,ChatReactionsSome,2026-12-05T15:45:20+00:00
+informburo_kz,news,ru,0,Kazakhstan current affairs,Informburo.kz – Новости Казахстана,ChatReactionsSome,2026-12-05T15:45:22+00:00
+vlastkz,news,ru,0,Kazakhstan politics and society,Власть - Новости Казахстана,unknown_or_none,2026-12-05T15:45:25+00:00
+tengri_kz,news,kk,0,Kazakh-language Tengri edition; same publisher as tengrinews; check translations per story,Tengri.kz,ChatReactionsSome,2026-12-05T15:45:27+00:00
+massaget_news,news,kk,0,Massaget news,Massaget NEWS,ChatReactionsSome,2026-12-05T15:45:29+00:00
+zakonkz_kaz,news,kk,0,Kazakh-language Zakon edition; same publisher as zakonkz; check translations per story,Zakon.qaz,ChatReactionsSome,2026-12-05T15:45:32+00:00
+baq_kz,news,kk,0,BAQ national news,BAQ.kz,ChatReactionsSome,2026-12-05T15:45:34+00:00
+sportilinet,sports,ru,0,Sport Shredingera,Спорт Шредингера,ChatReactionsSome,2026-12-05T15:45:37+00:00
+vestisport,sports,ru,0,Vesti.kz sports news,Vesti.kz - Новости спорта,ChatReactionsAll,2026-12-05T15:45:39+00:00
+qazsporttv,sports,kk,0,Sports broadcaster and match coverage,QAZSPORTTV,ChatReactionsSome,2026-12-05T15:45:41+00:00
+sport12kaz,sports,kk,0,Sport12.kz sports news,SPORT12.KZ,ChatReactionsSome,2026-12-05T15:45:44+00:00
+kommentator_maulen,sports,kk,0,Football commentary,Kommentator_Maulen,ChatReactionsSome,2026-12-05T15:45:46+00:00
+qsportqazaqstan,sports,kk,0,Qsport football coverage,Qsport Qazaqstan,ChatReactionsSome,2026-12-05T15:45:49+00:00
+pikabu_fun,memes,ru,0,Russian-language humor from Pikabu; Russia-based publisher; mixed-country sample,Мемобу,ChatReactionsSome,2026-12-05T15:45:51+00:00
+lsnews,business,ru,0,LS: Kazakhstan finance and economy; TG Market: approx 260 posts/30d (2026-11-15 snapshot),Новости о финансах,ChatReactionsSome,2026-12-05T15:45:53+00:00
+atamekenbusiness_qaz,business,kk,0,Atameken Business Qaz; TG Market: approx 350 posts/30d (2026-11-27 snapshot),Atameken Business - Жаңалықтар,ChatReactionsSome,2026-12-05T15:45:55+00:00
+abaiaqparatkz,regional,kk,0,Abai region and Semey; ChatCrawler: 471 posts/30d (Dec 2026 listing); check language per post,018.KZ — ABAI AQPARAT,ChatReactionsSome,2026-12-05T15:45:58+00:00
+aikyngazeti,news,kk,0,Aikyn news; team probe: 9.9 posts/day,Aikyn.kz,ChatReactionsSome,2026-12-05T15:46:00+00:00
+tvoi_memolog,memes,ru,0,Meme trends and commentary; team probe: 1.6 posts/day,Это надо обыграть,ChatReactionsSome,2026-12-05T15:46:03+00:00
