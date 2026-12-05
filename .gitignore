@@ -1,0 +1,14 @@
+# секреты
+.env
+*.session
+*.session-journal
+
+# окружение и мусор
+.venv/
+venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+
+# логи (самые важные потом копируйте в docs/ вручную)
+logs/*.log
