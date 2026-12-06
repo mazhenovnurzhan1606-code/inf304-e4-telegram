@@ -1,0 +1,4 @@
+﻿,MAE_views,median_AE_views,MAE_log,spearman
+channel_median_baseline,147.041,33.0,0.052,0.991
+ridge_model,696.82,122.57,0.303,0.924
+ridge_with_channel_levels (diagnostic),410.388,149.009,0.173,0.972
