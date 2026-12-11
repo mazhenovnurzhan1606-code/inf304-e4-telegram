@@ -1,6 +1,6 @@
 # Clean Telegram data dictionary
 
-`data/clean/posts_clean.csv` contains one row per `(channel, message_id)`. Publication dates run from 2 to 5 December 2026 in Kazakhstan time. Use `views_48h` when comparing posts at a similar age. The original post bodies remain in the raw export.
+`data/clean/posts_clean.csv` contains one row per `(channel, message_id)`. Publication dates run from 2 to 11 December 2026 in Kazakhstan time. Use `views_48h` when comparing posts at a similar age. The original post bodies remain in the raw export.
 
 | Column | Type and unit | Meaning and source |
 |---|---|---|
@@ -9,7 +9,7 @@
 | `post_url` | URL | Public post link built from the channel handle and message ID. |
 | `post_date_utc` | UTC timestamp | Original publication time from `posts.csv`. |
 | `text_length` | Nullable integer, characters | Unicode code-point count after trimming and collapsing whitespace and removing zero-width spaces and BOM. Media without a caption has length zero. A missing body on a text-only post has blank length. |
-| `media_type` | Text | Format reported by the collection script, currently `photo`, `video`, `text`, or `poll`. |
+| `media_type` | Text | Format reported by the collection script. The export contains `photo`, `video`, `text`, `poll`, `webpage`, and `MessageMediaWebPage`. |
 | `grouped_id` | Nullable text identifier | Telegram media album ID from `posts.csv`. Album messages each have their own message ID and may share an audience. |
 | `is_forward` | Integer flag, 0 or 1 | The source message is a forward when the collector set this to 1. |
 | `is_deleted` | Integer flag, 0 or 1 | The collector detected deletion when this is 1. |
@@ -37,6 +37,6 @@
 
 The date join uses a 2026 calendar with 12 national and state holiday dates. The Constitution Day amendment took effect on 1 July 2026. The calendar uses the statutory dates in force on each date. [Ministry of Labor calendar](https://www.gov.kz/org/enbek/documents/details/1034069?lang=ru) · [Effective-date amendment](https://adilet.zan.kz/rus/docs/Z2600000306) · [Kazakhstan time zone](https://www.gov.kz/org/mti/press/news/details/688998?lang=ru)
 
-All 743 messages matched a date in the calendar. None fell on a public holiday. The available measurements came from two completed runs on 5 December, with repeat observations roughly 21.5 minutes apart. The export has 19 channels with posts and 163 posts in the 42–54-hour window. The `channel_topic` and `channel_language` labels describe the source channel.
+All 2,509 messages matched a date in the calendar. None fell on a public holiday. The 4,290 measurements came from two completed runs on 5 December and two completed runs on 11 December. The export has 24 channels with posts and 460 posts in the 42–54-hour window. The `channel_topic` and `channel_language` labels describe the source channel.
 
 The audit counts selected view totals more than three standard deviations above their channel's mean. This uses the z-score method from Lecture 10 and the cutoff of 3 from Lecture 6. These posts remain in the clean table.

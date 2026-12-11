@@ -14,7 +14,7 @@ As of **11 December 2026**, we collected **2,509 unique posts from 24 public Tel
 | [Raw posts](data/raw/posts.csv) | 2,509 unique posts from 24 channels |
 | [Raw measurements](data/raw/measurements.csv) | 4,290 timestamped observations across 4 completed collection runs |
 | Posts with a 48-hour view count in the latest raw export | 460 unique posts with at least one observation between 42 and 54 hours after publication |
-| [Saved clean dataset](data/clean/posts_clean.csv) | 743 posts from 19 channels, based on 1,477 measurements collected on 5 December |
+| [Clean dataset](data/clean/posts_clean.csv) | 2,509 unique posts from 24 channels, rebuilt from the latest raw export |
 | Sample used for the saved charts and model | 163 posts from the clean dataset with a view count in the 42–54-hour window |
 
 ### How we collected the data
@@ -81,7 +81,7 @@ python -m pip install -r requirements.txt
 jupyter notebook
 ```
 
-Open `drafts/aidos_analysis.ipynb` for the charts or `drafts/nurdaulet_model.ipynb` for the prediction results. Both use the saved clean CSV and run without Telegram credentials.
+Open `drafts/aidos_analysis.ipynb` for the saved charts or `drafts/nurdaulet_model.ipynb` for the saved prediction results. Rerunning either notebook reads the current clean CSV and requires no Telegram credentials.
 
 ## Rebuild the analysis with the latest data
 
