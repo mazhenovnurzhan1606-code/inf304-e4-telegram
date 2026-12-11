@@ -40,7 +40,7 @@ DB_PATH = RAW_DIR / "telegram_raw.db"
 DEFAULT_CHANNELS = Path(__file__).resolve().parent / "channels.csv"
 
 SLEEP_SEC = 1.0            # polite pause between requests (course rule: >= 1 s)
-REMEASURE_HOURS = 72       # re-measure posts younger than this
+REMEASURE_HOURS = 96       # re-measure posts younger than this
 LOOKBACK_HOURS = 72        # first run per channel: only posts from the last N hours
 BATCH = 100                # ids per get_messages call
 
