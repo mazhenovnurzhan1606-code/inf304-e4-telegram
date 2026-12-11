@@ -1,107 +1,119 @@
 # INF304 E4: What goes viral on Telegram?
 
+We study how posting time, post length, media format, and channel topic relate to Telegram views. We also test whether a regression model can predict a post’s views after 48 hours more accurately than the historical median for its channel.
+
 **Team:** Damir (data collection), Nurzhan (cleaning and merging), Aidos (analysis and charts), Nurdaulet (prediction model).
 
-## Research question
+## Dataset
 
-How do posting hour, weekday, post length, media format, and channel topic relate to the number of views a Telegram post receives after 48 hours? Can a regression model predict these views more accurately than the historical median for each channel?
-
-## Data
-
-We used Telethon to collect public posts from Kazakhstan-related and Russian-language Telegram channels. Our [channel list](collection/channels.csv) contains 25 main channels and 4 backups across five topics: news, sports, business, memes, and regional news. The raw export contains posts from 19 channels.
-
-Each post is identified by `(channel, message_id)`. During a collection run, the script records views, forwards, replies, and reactions with a timestamp. It can revisit a post during the first 72 hours after publication, so one post can have several measurements.
-
-We also joined [Kazakhstan’s 2026 public holiday calendar](data/reference/kz_holidays_2026.csv) to the posts using their local publication date (UTC+5).
+As of **11 December 2026**, we collected **2,509 unique posts from 24 public Telegram channels** and recorded **4,290 measurements**. The posts were published between 2 and 11 December in Kazakhstan time (UTC+5).
 
 | Dataset | Coverage |
 | --- | --- |
-| [Raw posts](data/raw/posts.csv), as of 11 December 2026 | 2,136 unique posts from 19 channels |
-| [Raw measurements](data/raw/measurements.csv), as of 11 December 2026 | 2,870 timestamped observations |
-| [Clean dataset](data/clean/posts_clean.csv) used for the saved results | 743 posts from 19 channels, based on 1,477 measurements collected on 5 December |
-| Sample used for the charts and model | 163 posts with a view count recorded between 42 and 54 hours after publication |
+| [Channel list](collection/channels.csv) | 25 main channels and 4 backups |
+| [Raw posts](data/raw/posts.csv) | 2,509 unique posts from 24 channels |
+| [Raw measurements](data/raw/measurements.csv) | 4,290 timestamped observations across 4 completed collection runs |
+| Posts with a 48-hour view count in the latest raw export | 460 unique posts with at least one observation between 42 and 54 hours after publication |
+| [Saved clean dataset](data/clean/posts_clean.csv) | 743 posts from 19 channels, based on 1,477 measurements collected on 5 December |
+| Sample used for the saved charts and model | 163 posts from the clean dataset with a view count in the 42–54-hour window |
 
-The raw export includes a collection run from 11 December. The saved clean table, charts, and model results use the earlier 5 December snapshot.
+### How we collected the data
 
-## Main findings
+We used Telethon to collect public posts from Kazakhstan-related and Russian-language channels. The channel list covers news, sports, business, memes, and regional news in Kazakh and Russian. Topic and language describe the channel, so individual posts may differ.
 
-- **Post length.** Short posts had the highest median views overall. Among the 12 channels with both short and long posts, short posts had a higher median in 5 channels and a lower median in 7. The overall pattern therefore varied by channel.
-- **Prediction.** We trained on the earliest 114 posts in the 48-hour sample and tested on the next 49. The per-channel median gave the lowest mean absolute error: **147 views**, compared with **697 views** for the main ridge regression model.
-- **Coverage.** The clean snapshot covers four local publication dates and contains no posts published on a public holiday. This limits what we can conclude about weekday and holiday effects.
+Each post has a unique `(channel, message_id)` pair. On its first visit to a channel, the collector looks back 72 hours. On later runs, it can check posts under 96 hours old again. Each measurement records the time and the available counts for views, forwards, replies, and reactions.
 
-[Analysis and charts](drafts/aidos_analysis.ipynb) · [Prediction model](drafts/nurdaulet_model.ipynb) · [Model metrics](drafts/nurdaulet_model_metrics.csv)
+We also joined [Kazakhstan’s 2026 public holiday calendar](data/reference/kz_holidays_2026.csv) to the posts using their local publication date.
+
+### How we define 48-hour views
+
+The collector runs manually, so measurements occur at different post ages. For each post, the cleaning script selects the observation closest to 48 hours after publication. It fills `views_48h` only if that observation falls between **42 and 54 hours**, inclusive.
+
+For example, if a post was measured at 35 and 47 hours, we use the view count at 47 hours. If its only measurement was at 35 hours, `views_48h` stays empty.
+
+## Findings from the saved analysis
+
+The published charts and model use the **163-post sample** from the 5 December snapshot. The latest raw export expands the eligible sample to **460 posts**. The results below refer to the earlier sample.
+
+**Post length.** Short posts had the highest median views when all channels were combined. Within the 12 channels that had both short and long posts, short posts had a higher median in 5 channels and a lower median in 7. The overall pattern varied by channel. [Analysis and charts](drafts/aidos_analysis.ipynb)
+
+**Prediction.** We trained on the earliest 114 posts and tested on the next 49. The baseline predicted the median 48-hour views of earlier posts from the same channel. It had the smallest average prediction error on this test. [Model notebook](drafts/nurdaulet_model.ipynb) · [Saved metrics](drafts/nurdaulet_model_metrics.csv)
+
+| Prediction method | Mean absolute error on 49 test posts |
+| --- | ---: |
+| Per-channel median | 147 views |
+| Ridge regression with channel indicators | 410 views |
+| Main ridge regression | 697 views |
+
+**Coverage limits.** Of the 163 posts in the analysis, 159 were published on 3 December and 4 on 4 December in Kazakhstan time. This makes weekday comparisons unreliable. The saved clean dataset also contains no posts published on a public holiday.
 
 ## Repository structure
 
 | Path | Contents |
 | --- | --- |
-| `collection/` | Telegram collection script and channel list |
-| `processing/` | Script for cleaning posts and joining the datasets |
-| `data/raw/` | CSV exports for posts, measurements, channels, channel statistics, collection runs, and channel checks |
+| `collection/` | Telegram collector and channel list |
+| `data/raw/` | Posts, measurements, channel metadata, subscriber counts, channel checks, and run history |
 | `data/reference/` | Kazakhstan public holiday calendar |
-| `data/clean/` | Clean post table and cleaning log |
-| `docs/` | Data dictionary with column definitions and coverage notes |
-| `drafts/` | Cleaning, analysis, and model notebooks, plus saved metrics and predictions |
-| `scripts/` | Checks for measurement age and dataset coverage |
+| `data/clean/` | Saved clean post table and cleaning log |
+| `processing/` | Script for cleaning and joining the raw data |
+| `docs/` | Data dictionary and notes on the saved snapshot |
+| `drafts/` | Cleaning, analysis, and model notebooks, plus saved metrics and test predictions |
+| `scripts/` | Checks for post age and measurement coverage |
 
-## Setup and analysis
+## Explore the saved results
 
-From the repository root, create a Python environment:
+From the repository root, create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it using the command for your shell:
-
-| Shell | Command |
+| Shell | Activation command |
 | --- | --- |
-| Windows Git Bash | `source .venv/Scripts/activate` |
 | Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| Windows Git Bash | `source .venv/Scripts/activate` |
 | Linux or macOS | `source .venv/bin/activate` |
 
-Install the dependencies and start Jupyter:
+Install the dependencies and open Jupyter:
 
 ```bash
 python -m pip install -r requirements.txt
 jupyter notebook
 ```
 
-To explore the saved results, open `drafts/aidos_analysis.ipynb` or `drafts/nurdaulet_model.ipynb`. Both use the committed clean CSV and can run without Telegram credentials.
+Open `drafts/aidos_analysis.ipynb` for the charts or `drafts/nurdaulet_model.ipynb` for the prediction results. Both use the saved clean CSV and run without Telegram credentials.
 
-## Collecting new data
+## Rebuild the analysis with the latest data
 
-For live collection, copy `.env.example` to `.env` and fill in `TG_API_ID` and `TG_API_HASH`. Run the commands from the repository root:
-
-```bash
-python collection/collect.py login                   # One-time Telegram login
-python collection/collect.py probe --include-backup  # Check main and backup channels
-python collection/collect.py run                     # Collect new posts and update counters
-python collection/collect.py export                  # Export SQLite tables to data/raw/
-```
-
-To preview recent posts from one channel without saving them:
-
-```bash
-python collection/collect.py demo --channel tengrinews --limit 20
-```
-
-Collection runs are started manually. The planned interval is about six hours. The [run log](data/raw/runs.csv) records the actual times, including two completed runs about 20 minutes apart on 5 December and a later run on 11 December.
-
-## Cleaning and merging
-
-The cleaning script keeps one row per `(channel, message_id)`, selects the measurement closest to 48 hours after publication, and joins channel information, subscriber counts, and the holiday calendar. It fills `views_48h` only when the selected measurement was taken between 42 and 54 hours after publication. The charts and model use this column to compare posts at a similar age.
-
-To rebuild the clean table and cleaning log from the latest raw exports, run:
+From the repository root, run:
 
 ```bash
 python processing/clean.py
 ```
 
-This replaces the saved 5 December clean snapshot with a table built from the newer raw data. Rerunning the analysis and model on that table can produce different sample sizes and results.
+This reads the latest raw exports and replaces `data/clean/posts_clean.csv` and `data/clean/cleaning_log.csv`. Then rerun the analysis and model notebooks to calculate charts and metrics for the expanded sample.
 
 [Cleaning notebook](drafts/nurzhan_cleaning.ipynb) · [Cleaning log](data/clean/cleaning_log.csv) · [Data dictionary](docs/data_dictionary.md)
 
+## Collect new Telegram data
+
+Copy `.env.example` to `.env` and set `TG_API_ID` and `TG_API_HASH`. Run these commands from the repository root:
+
+```bash
+python collection/collect.py login                   # Sign in to Telegram once
+python collection/collect.py probe --include-backup  # Check main and backup channels
+python collection/collect.py run                     # Collect posts and update counters
+python collection/collect.py export                  # Write CSV files to data/raw/
+```
+
+To preview 20 recent posts from one channel without saving them:
+
+```bash
+python collection/collect.py demo --channel tengrinews --limit 20
+```
+
+The [run log](data/raw/runs.csv) records the actual collection times. Two runs completed on 5 December and two on 11 December. The latest run added 373 new posts and recorded 1,420 measurements.
+
 ## Ethics and privacy
 
-We collect posts from public channels and pause between requests. The collector does not store post author or sender IDs. Telegram credentials, session files, and the SQLite database stay local. We report aggregate results and avoid quoting posts that could identify an individual.
+We collect from public channels and pause between requests. The collector does not store post author or sender IDs. Telegram credentials, session files, and the SQLite database stay local. We report aggregate results and avoid quoting posts that could identify individuals.
