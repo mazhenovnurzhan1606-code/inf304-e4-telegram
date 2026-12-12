@@ -15,7 +15,8 @@ As of **11 December 2026**, we collected **2,509 unique posts from 24 public Tel
 | [Raw measurements](data/raw/measurements.csv) | 4,290 timestamped observations across 4 completed collection runs |
 | Posts with a 48-hour view count in the latest raw export | 460 unique posts with at least one observation between 42 and 54 hours after publication |
 | [Clean dataset](data/clean/posts_clean.csv) | 2,509 unique posts from 24 channels, rebuilt from the latest raw export |
-| Sample used for the saved charts and model | 163 posts from the clean dataset with a view count in the 42–54-hour window |
+| Sample used for the saved charts | 460 posts with a view count in the 42–54-hour window |
+| Sample used for the saved prediction results | 163 posts from the earlier 5 December snapshot |
 
 ### How we collected the data
 
@@ -33,9 +34,9 @@ For example, if a post was measured at 35 and 47 hours, we use the view count at
 
 ## Findings from the saved analysis
 
-The published charts and model use the **163-post sample** from the 5 December snapshot. The latest raw export expands the eligible sample to **460 posts**. The results below refer to the earlier sample.
+The saved descriptive charts use the expanded 460-post sample. The saved prediction metrics below use the earlier 163-post sample.
 
-**Post length.** Short posts had the highest median views when all channels were combined. Within the 12 channels that had both short and long posts, short posts had a higher median in 5 channels and a lower median in 7. The overall pattern varied by channel. [Analysis and charts](drafts/aidos_analysis.ipynb)
+**Post length.** In the pooled expanded sample, long posts had a median of 1,132 views, short posts 1,014, and medium posts 702. Across 21 channels with both short and long posts, short posts had a higher median in 11, a lower median in 10, and the same median in 0. [Analysis and charts](drafts/aidos_analysis.ipynb)
 
 **Prediction.** We trained on the earliest 114 posts and tested on the next 49. The baseline predicted the median 48-hour views of earlier posts from the same channel. It had the smallest average prediction error on this test. [Model notebook](drafts/nurdaulet_model.ipynb) · [Saved metrics](drafts/nurdaulet_model_metrics.csv)
 
@@ -45,7 +46,7 @@ The published charts and model use the **163-post sample** from the 5 December s
 | Ridge regression with channel indicators | 410 views |
 | Main ridge regression | 697 views |
 
-**Coverage limits.** Of the 163 posts in the analysis, 159 were published on 3 December and 4 on 4 December in Kazakhstan time. This makes weekday comparisons unreliable. The saved clean dataset also contains no posts published on a public holiday.
+**Coverage limits.** The expanded chart sample has 159 posts from 3 December, 4 from 4 December, and 297 from 9 December in Kazakhstan time. Each observed weekday corresponds to a single date, which limits weekday comparisons.
 
 ## Repository structure
 
@@ -81,7 +82,7 @@ python -m pip install -r requirements.txt
 jupyter notebook
 ```
 
-Open `drafts/aidos_analysis.ipynb` for the saved charts or `drafts/nurdaulet_model.ipynb` for the saved prediction results. Rerunning either notebook reads the current clean CSV and requires no Telegram credentials.
+Open `drafts/aidos_analysis.ipynb` for the saved charts or `drafts/nurdaulet_model.ipynb` for the saved prediction results. Both notebooks read the current clean CSV when rerun and require no Telegram credentials. The published model outputs reflect the earlier snapshot.
 
 ## Rebuild the analysis with the latest data
 
