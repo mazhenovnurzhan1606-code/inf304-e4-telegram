@@ -1,4 +1,4 @@
-telethon
+telethon>=1.36,<2
 python-dotenv
 requests
 beautifulsoup4
@@ -7,5 +7,6 @@ numpy
 matplotlib
 seaborn
 scikit-learn
+scipy
 statsmodels
 jupyter

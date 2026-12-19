@@ -8,8 +8,8 @@ Commands
   run        one scheduled cycle: channel stats + discover new posts + re-measure recent posts
   discover   only fetch new posts            (part of `run`)
   remeasure  only re-measure recent posts    (part of `run`)
-  demo       live demo: print the last N posts of one channel, writes nothing
-  export     dump all tables to CSV in data/raw/
+  demo       live demo: show counters without message text
+  export     write CSV with masked text by default, or use --private for originals
 
 Raw data is stored exactly as collected (no cleaning). Only public channels are read.
 Post authors / sender IDs are NOT stored (privacy).
@@ -20,6 +20,7 @@ import csv
 import json
 import logging
 import os
+import re
 import sqlite3
 import statistics
 import sys
@@ -125,9 +126,10 @@ async def call(factory, retries=5):
     """Run an awaitable factory; on FloodWait sleep the requested time and retry."""
     for attempt in range(retries):
         try:
-            result = await factory()
-            await asyncio.sleep(SLEEP_SEC)
-            return result
+            try:
+                return await factory()
+            finally:
+                await asyncio.sleep(SLEEP_SEC)
         except FloodWaitError as e:
             log.warning("FloodWait %s s (attempt %s)", e.seconds, attempt + 1)
             await asyncio.sleep(e.seconds + 1)
@@ -206,12 +208,12 @@ async def discover(client, conn, channels, run_id, limit):
             last = conn.execute("SELECT MAX(message_id) FROM posts WHERE channel=?", (name,)).fetchone()[0]
             cutoff = utcnow() - timedelta(hours=LOOKBACK_HOURS)
             kwargs = {"limit": limit} if last is None else {"min_id": last, "limit": limit}
-            now = utcnow()
-            async for m in client.iter_messages(entity, **kwargs):
+            async for m in client.iter_messages(entity, wait_time=SLEEP_SEC, **kwargs):
                 if isinstance(m, MessageService):
                     continue                       # joins, pins, etc.
                 if last is None and m.date < cutoff:
                     break                          # first run: only fresh posts
+                now = utcnow()
                 cur = conn.execute("INSERT OR IGNORE INTO posts VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                                    msg_to_post(name, m, now))
                 if cur.rowcount:
@@ -300,7 +302,7 @@ async def cmd_probe(args):
             try:
                 entity = await call(lambda: client.get_entity(name))
                 full = await call(lambda: client(GetFullChannelRequest(entity)))
-                msgs = [m async for m in client.iter_messages(entity, limit=args.limit)
+                msgs = [m async for m in client.iter_messages(entity, wait_time=SLEEP_SEC, limit=args.limit)
                         if not isinstance(m, MessageService)]
                 await asyncio.sleep(SLEEP_SEC)
                 views = [m.views for m in msgs if m.views is not None]
@@ -330,26 +332,46 @@ async def cmd_probe(args):
 async def cmd_demo(args):
     async with make_client() as client:
         entity = await call(lambda: client.get_entity(args.channel.lstrip("@")))
-        print(f"{'id':>8} {'date (UTC)':<20} {'views':>8} {'fwd':>5} {'react':>6} {'media':<9} text")
-        async for m in client.iter_messages(entity, limit=args.limit):
+        print(f"{'id':>8} {'date (UTC)':<20} {'views':>8} {'fwd':>5} {'react':>6} {'media':<9}")
+        async for m in client.iter_messages(entity, wait_time=SLEEP_SEC, limit=args.limit):
             if isinstance(m, MessageService):
                 continue
             tot, _ = reactions_of(m)
-            txt = (m.message or "").replace("\n", " ")[:40]
             print(f"{m.id:>8} {iso(m.date):<20} {m.views or 0:>8} {m.forwards or 0:>5} "
-                  f"{tot if tot is not None else '-':>6} {media_type(m):<9} {txt}")
+                  f"{tot if tot is not None else '-':>6} {media_type(m):<9}")
 
 
-def cmd_export(_args):
+def mask_text(value):
+    """Keep spacing and character counts for the cleaning exercise."""
+    return re.sub(r"[^\s\u200b\ufeff]", "x", value or "")
+
+
+def cmd_export(args):
+    if not DB_PATH.is_file():
+        sys.exit("No local collection database. The saved CSV files were left unchanged.")
+    output = ROOT / "private_exports" if args.private else RAW_DIR
+    output.mkdir(parents=True, exist_ok=True)
     conn = open_db()
+    if not conn.execute("SELECT 1 FROM posts LIMIT 1").fetchone():
+        conn.close()
+        sys.exit("No collected posts. The saved CSV files were left unchanged.")
     for table in ("channels", "channel_stats", "posts", "measurements", "runs"):
         cur = conn.execute(f"SELECT * FROM {table}")
         cols = [d[0] for d in cur.description]
-        path = RAW_DIR / f"{table}.csv"
+        path = output / f"{table}.csv"
         with open(path, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
-            w.writerow(cols); w.writerows(cur)
+            w.writerow(cols)
+            if table == "posts" and not args.private:
+                pos = cols.index("text")
+                for row in cur:
+                    values = list(row)
+                    values[pos] = mask_text(values[pos])
+                    w.writerow(values)
+            else:
+                w.writerows(cur)
         print("wrote", path)
+    conn.close()
 
 
 def main():
@@ -360,6 +382,8 @@ def main():
         sp.add_argument("--channels", type=Path, default=DEFAULT_CHANNELS)
         sp.add_argument("--include-backup", action="store_true")
         sp.add_argument("--limit", type=int, default=100 if name in ("probe", "demo") else 500)
+        if name == "export":
+            sp.add_argument("--private", action="store_true", help="Save unmasked CSV to private_exports/ for restricted review")
         if name == "demo":
             sp.add_argument("--channel", required=True)
     args = p.parse_args()
@@ -369,8 +393,7 @@ def main():
     elif args.cmd == "login":
         async def _login():
             async with make_client() as c:
-                me = await c.get_me()
-                print("Login OK, session saved. Account id:", me.id)
+                print("Login OK, session saved.")
         asyncio.run(_login())
     elif args.cmd == "probe":
         asyncio.run(cmd_probe(args))
